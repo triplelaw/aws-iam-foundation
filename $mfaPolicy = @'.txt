@@ -1,0 +1,79 @@
+$mfaPolicy = @'
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "DenyAllExceptListedIfNoMFA",
+            "Effect": "Deny",
+            "NotAction": [
+                "iam:CreateVirtualMFADevice",
+                "iam:EnableMFADevice",
+                "iam:ListMFADevices",
+                "iam:ListVirtualMFADevices",
+                "iam:ResyncMFADevice",
+                "iam:GetUser"
+            ],
+            "Resource": "*",
+            "Condition": {
+                "BoolIfExists": {
+                    "aws:MultiFactorAuthPresent": "false"
+                }
+            }
+        }
+    ]
+}
+'@
+[System.IO.File]::WriteAllText("$pwd\mfa-enforcement-policy.json", $mfaPolicy)
+
+
+$boundaryPolicy = @'
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "AllowDataOperations",
+            "Effect": "Allow",
+            "Action": [
+                "rds:*",
+                "s3:*",
+                "dynamodb:*"
+            ],
+            "Resource": "*"
+        },
+        {
+            "Sid": "DenyCriticalDeletes",
+            "Effect": "Deny",
+            "Action": [
+                "logs:DeleteLogGroup",
+                "logs:DeleteLogStream",
+                "iam:DeleteRolePermissionsBoundary"
+            ],
+            "Resource": "*"
+        }
+    ]
+}
+'@
+[System.IO.File]::WriteAllText("$pwd\data-engineer-boundary.json", $boundaryPolicy)
+
+
+$s3Policy = @'
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Action": [
+                "s3:GetObject",
+                "s3:ListBucket"
+            ],
+            "Resource": [
+                "arn:aws:s3:::secure-app-data-051826719029",
+                "arn:aws:s3:::secure-app-data-051826719029/*"
+            ]
+        }
+    ]
+}
+'@
+[System.IO.File]::WriteAllText("$pwd\s3-read-policy.json", $s3Policy)
+
+
